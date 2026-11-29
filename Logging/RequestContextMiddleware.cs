@@ -9,10 +9,12 @@ namespace ProyectoGalactico.Logging;
 public class RequestContextMiddleware(RequestDelegate next, ILogger<RequestContextMiddleware> logger)
 {
     public const string CorrelationHeader = "X-Correlation-Id";
+    public const string CorrelationItemKey = "CorrelationId";
 
     public async Task InvokeAsync(HttpContext context)
     {
         var correlationId = Guid.NewGuid().ToString("N")[..8];
+        context.Items[CorrelationItemKey] = correlationId;
         context.Response.Headers[CorrelationHeader] = correlationId;
 
         var ip = context.Connection.RemoteIpAddress?.ToString() ?? "desconocido";
@@ -33,26 +35,33 @@ public class RequestContextMiddleware(RequestDelegate next, ILogger<RequestConte
             {
                 await next(context);
             }
-            finally
-            {
+                finally
+                {
+                    stopwatch.Stop();
 
-                stopwatch.Stop();
-                var authorizedEventId = context.User.GetEventId()?.ToString() ?? "anónimo";
+                    // Sin ?? "anónimo": aquí el valor debe poder ser null
+                    var authorizedEventId = context.User.GetEventId();
 
-                logger.LogInformation(
-                    "{Method} {Path} respondió {StatusCode} en {ElapsedMs} ms (evento {AuthorizedEventId})",
-                    context.Request.Method,
-                    context.Request.Path.Value,
-                    context.Response.StatusCode,
-                    stopwatch.ElapsedMilliseconds,
-                    authorizedEventId);
+                    var quien = authorizedEventId?.ToString()
+                        ?? (context.User.IsInRole(EventClaims.AdminRole) ? "administrador" : "anónimo");
 
-                if (context.Response.StatusCode == StatusCodes.Status403Forbidden)
+                    logger.LogInformation(
+                        "{Method} {Path} respondió {StatusCode} en {ElapsedMs} ms (evento {AuthorizedEventId})",
+                        context.Request.Method,
+                        context.Request.Path.Value,
+                        context.Response.StatusCode,
+                        stopwatch.ElapsedMilliseconds,
+                        quien);
+
+                    if (context.Response.StatusCode == StatusCodes.Status403Forbidden)
                     {
-                        logger.LogWarning("Acceso denegado (403) a {Method} {Path} (evento {AuthorizedEventId})",
-                            context.Request.Method, context.Request.Path.Value, authorizedEventId);
+                        logger.LogWarning(
+                            "Acceso denegado (403) a {Method} {Path} (evento {AuthorizedEventId})",
+                            context.Request.Method,
+                            context.Request.Path.Value,
+                            quien);
                     }
-            }
+                }
         }
     }
 

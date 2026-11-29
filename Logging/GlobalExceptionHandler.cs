@@ -29,6 +29,12 @@ public class GlobalExceptionHandler(
 
         context.Response.StatusCode = status;
 
+            var correlationId = context.Items[RequestContextMiddleware.CorrelationItemKey]?.ToString()
+            ?? string.Empty;
+
+        context.Response.StatusCode = status;
+        context.Response.Headers[RequestContextMiddleware.CorrelationHeader] = correlationId;
+
         return await problemDetails.TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = context,
@@ -38,9 +44,9 @@ public class GlobalExceptionHandler(
                 Title = title,
                 Extensions =
                 {
-                    ["correlationId"] = context.Response.Headers[RequestContextMiddleware.CorrelationHeader].ToString()
+                    ["correlationId"] = correlationId
                 }
             }
-        });
+        }); 
     }
 }
