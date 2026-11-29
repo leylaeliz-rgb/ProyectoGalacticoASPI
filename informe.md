@@ -9,6 +9,32 @@ Cualquiera sin token puede borrar un personaje, y con el cascade tambien puede b
 Hasta el momento lo unico con authorize es POST/eventos/{id}/simular y GET/autorizacon/evento-actual
 
 Ya corregido la seguridad, solo el administrador esta autorizao a hacer correr esas rutas.
+
+El segundo riesgo a solucionar es limite de intentos al modificar eventos, el código de autorización de un evento también se verifica en `PUT /eventos/{id}`. Como el nombre del evento es público, esa ruta permitía probar códigos con el límite general de la API (60 por minuto), mucho más permisivo que el de `/autorizacion/evento` (5 por minuto). Quien acertara el código podía además cambiar el código y los participantes del evento.
+Se agregó `[EnableRateLimiting(AuthSetup.RateLimitPolicy)]` a la acción `Update`. Ahora esa ruta permite 5 intentos por minuto por IP. A partir del sexto devuelve 429 sin evaluar el código.
+
+```text
+14:12:06.785 WRN cid=32c6a1e3 ip=127.0.0.1 fp=2b9073812fea Modificación rechazada del evento 1: código de autorización incorrecto
+14:12:06.817 INF cid=32c6a1e3 ip=127.0.0.1 fp=2b9073812fea PUT /eventos/1 respondió 403 en 1681 ms (evento anónimo)
+14:12:06.821 WRN cid=32c6a1e3 ip=127.0.0.1 fp=2b9073812fea Acceso denegado (403) a PUT /eventos/1 (evento anónimo)
+14:12:07.964 WRN cid=1d23955a ip=127.0.0.1 fp=2b9073812fea Modificación rechazada del evento 1: código de autorización incorrecto
+14:12:07.968 INF cid=1d23955a ip=127.0.0.1 fp=2b9073812fea PUT /eventos/1 respondió 403 en 188 ms (evento anónimo)
+14:12:07.973 WRN cid=1d23955a ip=127.0.0.1 fp=2b9073812fea Acceso denegado (403) a PUT /eventos/1 (evento anónimo)
+14:12:08.931 WRN cid=209e6e86 ip=127.0.0.1 fp=2b9073812fea Modificación rechazada del evento 1: código de autorización incorrecto
+14:12:08.933 INF cid=209e6e86 ip=127.0.0.1 fp=2b9073812fea PUT /eventos/1 respondió 403 en 120 ms (evento anónimo)
+14:12:08.935 WRN cid=209e6e86 ip=127.0.0.1 fp=2b9073812fea Acceso denegado (403) a PUT /eventos/1 (evento anónimo)
+14:12:09.552 WRN cid=6564097a ip=127.0.0.1 fp=2b9073812fea Modificación rechazada del evento 1: código de autorización incorrecto
+14:12:09.555 INF cid=6564097a ip=127.0.0.1 fp=2b9073812fea PUT /eventos/1 respondió 403 en 82 ms (evento anónimo)
+14:12:09.557 WRN cid=6564097a ip=127.0.0.1 fp=2b9073812fea Acceso denegado (403) a PUT /eventos/1 (evento anónimo)
+14:12:10.181 WRN cid=b600d5fe ip=127.0.0.1 fp=2b9073812fea Modificación rechazada del evento 1: código de autorización incorrecto
+14:12:10.183 INF cid=b600d5fe ip=127.0.0.1 fp=2b9073812fea PUT /eventos/1 respondió 403 en 83 ms (evento anónimo)
+14:12:10.186 WRN cid=b600d5fe ip=127.0.0.1 fp=2b9073812fea Acceso denegado (403) a PUT /eventos/1 (evento anónimo)
+14:12:10.684 INF cid=bd4e2ca2 ip=127.0.0.1 fp=2b9073812fea PUT /eventos/1 respondió 429 en 0 ms (evento anónimo) 
+```
+
+6 peticiones seguidas con un código incorrecto dieron 403 las primeras cinco y 429 la sexta. Cada 403 queda en el log como Warning con la ruta pedida.
+
+**Limitación:** el límite es por IP, así que no impide un ataque distribuido. Por eso el código debe seguir teniendo mínimo 8 caracteres.
 ## PARTE 2: ##
 # Autenticación y autorización #
 ## Pruebas de autorización

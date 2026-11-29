@@ -12,6 +12,7 @@ public static class EventClaims
     public const string Role = "role";
     public const string AdminRole = "Administrador";
     public const string AdminSubject = "admin";
+    public const string EventRole = "Evento";
 
     public static int? GetEventId(this ClaimsPrincipal user) =>
         int.TryParse(user.FindFirstValue(EventId), out var id) ? id : null;

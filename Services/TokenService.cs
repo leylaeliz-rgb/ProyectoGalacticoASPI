@@ -23,11 +23,12 @@ namespace ProyectoGalactico.Services
         }
 
         public (string Token, DateTime ExpiresAt) Generate(Event eventEntity) =>
-            CreateToken(new[]
-            {
-                new Claim(EventClaims.EventId, eventEntity.Id.ToString()),
-                new Claim(EventClaims.EventName, eventEntity.Name)
-            });
+           CreateToken(new[]
+                {
+                    new Claim(EventClaims.EventId, eventEntity.Id.ToString()),
+                    new Claim(EventClaims.EventName, eventEntity.Name),
+                    new Claim(EventClaims.Role, EventClaims.EventRole)
+                });
 
         public (string Token, DateTime ExpiresAt) GenerateAdmin() =>
             CreateToken(new[]

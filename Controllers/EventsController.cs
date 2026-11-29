@@ -5,6 +5,7 @@ using ProyectoGalactico.Dtos.Responses;
 using ProyectoGalactico.Services;
 using Microsoft.AspNetCore.Authorization;
 using ProyectoGalactico.Auth;
+using Microsoft.AspNetCore.RateLimiting;
 namespace ProyectoGalactico.Controllers;
 
 [ApiController]
@@ -63,6 +64,7 @@ public class EventsController(IEventService service) : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [EnableRateLimiting(AuthSetup.RateLimitPolicy)]
     [ApiExplorerSettings(GroupName = "v2")]
     [EndpointSummary("Modifica un evento")]
     [ProducesResponseType(typeof(EventDto), StatusCodes.Status200OK)]
