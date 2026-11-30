@@ -11,7 +11,7 @@ services:
       # 3307 en tu máquina para no chocar con un MySQL local en el 3306
       - "3307:3306"
     volumes:
-      - mysql_data:/var/lib/mysql
+      - db:/var/lib/mysql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
       interval: 5s
