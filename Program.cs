@@ -80,6 +80,22 @@ builder.Services.AddRateLimiter(options =>
 
 builder.Services.AddEventAuthorization(builder.Configuration);
 builder.Services.AddGalacticErrorHandling();
+
+builder.Services.Configure<ForwardedHeadersOptions>(opciones =>
+{
+    opciones.ForwardedHeaders =
+        ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+
+    // Solo se confía en X-Forwarded-For si la petición viene de un proxy en estas redes.
+    // Por defecto solo el loopback: así nadie puede falsificar su IP para saltarse el rate limit.
+    // Detrás de un proxy real (Nginx, nube) se configura, p. ej.: ProxyConfiable__Redes__0=10.0.0.0/8
+    var redes = builder.Configuration.GetSection("ProxyConfiable:Redes").Get<string[]>() ?? [];
+    foreach (var red in redes)
+    {
+        opciones.KnownIPNetworks.Add(IPNetwork.Parse(red));
+    }
+});
+
 builder.Services.AddHealthChecks();
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {

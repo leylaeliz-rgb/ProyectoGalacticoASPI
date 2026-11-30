@@ -128,3 +128,6 @@ Las líneas 3 y 4 comparten el mismo `cid`, así que son una sola petición. La 
 - **Línea 2:** `POST /cartas` sin token responde 401 en 15 ms. Es muy rápido porque la autenticación rechaza la petición antes de llegar al controlador, y por eso no hay línea del servicio.
 - **Línea 5:** `GET /eventos` es una ruta pública y responde 200 sin token.
 - **Huellas distintas:** `fp=0ad6a98ea917` (`::1`) y `fp=2b9073812fea` (`127.0.0.1`) corresponden a dos clientes diferentes, el navegador (Swagger) y Thunder Client. La huella cambia porque cambian la IP y el User-Agent.
+
+## Lo no logrado
+No logre subirlo al render
