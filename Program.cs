@@ -8,6 +8,7 @@ using ProyectoGalactico.Logging;
 using ProyectoGalactico.Models;
 using ProyectoGalactico.OpenApi;
 using ProyectoGalactico.Services;
+using Microsoft.AspNetCore.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 var origenPermitido = builder.Configuration["Cors:Origen"]
@@ -77,6 +78,7 @@ builder.Services.AddRateLimiter(options =>
 
 builder.Services.AddEventAuthorization(builder.Configuration);
 builder.Services.AddGalacticErrorHandling();
+builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
@@ -91,5 +93,5 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-
+app.MapHealthChecks("/health").DisableRateLimiting();
 app.Run();
