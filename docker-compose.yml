@@ -34,10 +34,11 @@ services:
       ConnectionStrings__DefaultConnection: "Server=db;Port=3306;Database=galactico;User=galactico_user;Password=${MYSQL_PASSWORD}"
       MySql__Version: "8.4.0"
       Jwt__Clave: ${JWT_CLAVE}
-      Jwt__Emisor: backoffice-api
-      Jwt__Audiencia: backoffice-clientes
+      Jwt__Emisor: ProyectoGalactico
+      Jwt__Audiencia: ProyectoGalacticoClientes
       Cifrado__Clave: ${CIFRADO_CLAVE}
       Admin__Codigo: ${ADMIN_CODIGO}
+      Cors__Origen: http://localhost:4200
     volumes:
       - api_logs:/app/logs
 
