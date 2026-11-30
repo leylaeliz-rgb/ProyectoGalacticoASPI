@@ -9,6 +9,8 @@ using ProyectoGalactico.Models;
 using ProyectoGalactico.OpenApi;
 using ProyectoGalactico.Services;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.HttpOverrides;
+using IPNetwork = System.Net.IPNetwork;
 
 var builder = WebApplication.CreateBuilder(args);
 var origenPermitido = builder.Configuration["Cors:Origen"]
@@ -79,15 +81,36 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddEventAuthorization(builder.Configuration);
 builder.Services.AddGalacticErrorHandling();
 builder.Services.AddHealthChecks();
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+
+    // Solo se confía en X-Forwarded-For si viene de un proxy en estas redes.
+    var redes = builder.Configuration.GetSection("ProxyConfiable:Redes").Get<string[]>() ?? [];
+    foreach (var red in redes)
+        options.KnownIPNetworks.Add(IPNetwork.Parse(red));
+});
+
 
 var app = builder.Build();
 
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await db.Database.MigrateAsync();
+} 
+app.UseForwardedHeaders();
 app.UseGalacticLogging();
 
 if (app.Environment.IsDevelopment())
     app.UseGalacticSwagger();
 
-app.UseHttpsRedirection();
+if (app.Environment.IsDevelopment() || !string.IsNullOrEmpty(app.Configuration["https_port"]))
+{
+    app.UseHttpsRedirection();
+}
+
 app.UseCors();
 app.UseRateLimiter();
 app.UseAuthentication();
